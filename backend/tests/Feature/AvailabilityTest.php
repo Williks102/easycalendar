@@ -53,7 +53,7 @@ class AvailabilityTest extends TestCase
         $this->postJson('/api/v1/availability/exceptions', ['date' => '2026-12-25', 'type' => 'closed'])->assertCreated();
         $id = $this->postJson('/api/v1/availability/exceptions', [
             'date' => '2026-12-25', 'type' => 'custom', 'start_time' => '10:00', 'end_time' => '13:00',
-        ])->assertCreated()->assertJsonPath('type', 'custom')->json('id');
+        ])->assertOk()->assertJsonPath('type', 'custom')->json('id');
 
         $this->getJson('/api/v1/availability')->assertJsonCount(1, 'exceptions');
         $this->deleteJson("/api/v1/availability/exceptions/$id")->assertNoContent();
@@ -66,6 +66,18 @@ class AvailabilityTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['start_time', 'end_time']);
         $this->postJson('/api/v1/availability/exceptions', ['date' => '2026-12-25', 'type' => 'custom', 'start_time' => '13:00', 'end_time' => '10:00'])
             ->assertStatus(422);
+    }
+
+    public function test_closed_day_ignores_leftover_times(): void
+    {
+        $this->postJson('/api/v1/availability/exceptions', [
+            'date' => '2026-12-25', 'type' => 'closed', 'start_time' => '10:00', 'end_time' => '09:00',
+        ])->assertCreated()->assertJsonPath('start_time', null)->assertJsonPath('end_time', null);
+    }
+
+    public function test_non_numeric_exception_id_gives_404(): void
+    {
+        $this->deleteJson('/api/v1/availability/exceptions/abc')->assertNotFound();
     }
 
     public function test_cannot_delete_another_professionals_exception(): void
