@@ -17,10 +17,10 @@ Route::middleware(['auth:sanctum', 'professional.active'])->group(function () {
     Route::get('/me', [MeController::class, 'show']);
     Route::patch('/me', [MeController::class, 'update']);
 
-    Route::apiResource('services', ServiceController::class);
+    Route::apiResource('services', ServiceController::class)->where(['service' => '[0-9]+']);
 
     Route::get('/availability', [AvailabilityController::class, 'show']);
     Route::put('/availability', [AvailabilityController::class, 'replaceRules']);
     Route::post('/availability/exceptions', [AvailabilityController::class, 'storeException']);
-    Route::delete('/availability/exceptions/{id}', [AvailabilityController::class, 'destroyException']);
+    Route::delete('/availability/exceptions/{id}', [AvailabilityController::class, 'destroyException'])->whereNumber('id');
 });

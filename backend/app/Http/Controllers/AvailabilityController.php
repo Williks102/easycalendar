@@ -48,8 +48,9 @@ class AvailabilityController extends Controller
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'type' => ['required', 'in:closed,custom'],
-            'start_time' => ['required_if:type,custom', 'nullable', self::TIME],
-            'end_time' => ['required_if:type,custom', 'nullable', self::TIME, 'after:start_time'],
+            // Les horaires ne comptent que pour un jour « custom » : pour « closed », ils sont ignorés.
+            'start_time' => ['exclude_unless:type,custom', 'required', self::TIME],
+            'end_time' => ['exclude_unless:type,custom', 'required', self::TIME, 'after:start_time'],
         ]);
 
         if ($data['type'] === AvailabilityException::TYPE_CLOSED) {
@@ -62,7 +63,7 @@ class AvailabilityController extends Controller
             $data,
         );
 
-        return response()->json($exception->fresh(), 201);
+        return response()->json($exception->fresh(), $exception->wasRecentlyCreated ? 201 : 200);
     }
 
     public function destroyException(Request $request, int $id): JsonResponse

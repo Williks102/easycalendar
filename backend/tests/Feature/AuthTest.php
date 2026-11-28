@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Professional;
 use App\Services\Otp\OtpSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -34,6 +35,21 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/otp/request', ['phone' => $phone])->assertStatus(202);
 
         return $this->sender->codes[$phone];
+    }
+
+    /**
+     * Insère un compte juste après le contrôle d'unicité du slug, comme le ferait une requête
+     * concurrente entre la validation et l'insertion.
+     */
+    private function afterSlugCheck(array $row): void
+    {
+        $done = false;
+        DB::listen(function ($query) use (&$done, $row) {
+            if (! $done && str_contains($query->sql, 'count(*)') && str_contains($query->sql, '"professionals"')) {
+                $done = true;
+                DB::table('professionals')->insert($row);
+            }
+        });
     }
 
     public function test_registration_creates_account_and_returns_token(): void
@@ -166,5 +182,68 @@ class AuthTest extends TestCase
 
         $this->actingAs($pro, 'sanctum')->patchJson('/api/v1/me', ['payout_operator' => 'paypal', 'slug' => 'pris'])
             ->assertStatus(422)->assertJsonValidationErrors(['payout_operator', 'slug']);
+    }
+
+    public function test_wrong_code_gives_the_same_answer_for_registered_and_unknown_numbers(): void
+    {
+        Professional::create(['phone' => '+2250700000001', 'name' => 'Ama', 'slug' => 'salon-ama']);
+        $this->requestCode('+2250700000001');
+        $this->requestCode('+2250700000002');
+
+        $registered = $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+2250700000001', 'code' => '000000']);
+        $unknown = $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+2250700000002', 'code' => '000000']);
+
+        $registered->assertStatus(422);
+        $unknown->assertStatus(422);
+        $this->assertSame(['code'], array_keys($registered->json('errors')));
+        $this->assertSame(['code'], array_keys($unknown->json('errors')));
+    }
+
+    public function test_valid_code_is_kept_until_name_and_slug_are_provided(): void
+    {
+        $code = $this->requestCode('+2250700000001');
+
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+2250700000001', 'code' => $code])
+            ->assertStatus(422)->assertJsonValidationErrors(['name', 'slug']);
+
+        $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => '+2250700000001', 'code' => $code, 'name' => 'Ama', 'slug' => 'salon-ama',
+        ])->assertCreated();
+    }
+
+    public function test_slug_taken_by_a_concurrent_registration_gives_422(): void
+    {
+        $code = $this->requestCode('+2250700000001');
+        // Simule une autre inscription qui prend le slug entre la validation et l'insertion.
+        $this->afterSlugCheck(['phone' => '+2250700000009', 'name' => 'Autre', 'slug' => 'salon-ama']);
+
+        $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => '+2250700000001', 'code' => $code, 'name' => 'Ama', 'slug' => 'salon-ama',
+        ])->assertStatus(422)->assertJsonValidationErrors('slug');
+    }
+
+    public function test_phone_registered_by_a_concurrent_request_logs_into_that_account(): void
+    {
+        $code = $this->requestCode('+2250700000001');
+        // Simule un double appui : l'autre requête crée le compte de ce numéro juste avant l'insertion.
+        $this->afterSlugCheck(['phone' => '+2250700000001', 'name' => 'Ama', 'slug' => 'salon-ama']);
+
+        $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => '+2250700000001', 'code' => $code, 'name' => 'Ama', 'slug' => 'salon-ama-2',
+        ])->assertOk()->assertJsonPath('professional.slug', 'salon-ama');
+
+        $this->assertDatabaseCount('professionals', 1);
+    }
+
+    public function test_tokens_expire(): void
+    {
+        $pro = Professional::create(['phone' => '+2250700000001', 'name' => 'Ama', 'slug' => 'salon-ama']);
+        $token = $pro->createToken('api')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/me')->assertOk();
+
+        $this->travel(31)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized();
     }
 }

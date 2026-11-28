@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Durée de vie des jetons en minutes (30 jours par défaut) ; purge planifiée dans routes/console.php.
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 43200) ?: null,
 
     /*
     |--------------------------------------------------------------------------

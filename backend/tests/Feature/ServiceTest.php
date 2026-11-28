@@ -79,6 +79,15 @@ class ServiceTest extends TestCase
         $this->assertDatabaseHas('services', ['id' => $service->id]);
     }
 
+    public function test_non_numeric_id_gives_404(): void
+    {
+        $this->actingAs($this->pro, 'sanctum');
+
+        $this->getJson('/api/v1/services/abc')->assertNotFound();
+        $this->patchJson('/api/v1/services/abc', ['name' => 'X'])->assertNotFound();
+        $this->deleteJson('/api/v1/services/abc')->assertNotFound();
+    }
+
     public function test_requires_authentication(): void
     {
         $this->getJson('/api/v1/services')->assertUnauthorized();

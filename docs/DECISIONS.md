@@ -9,9 +9,9 @@
 | 3 | Exigences réglementaires pour encaisser pour le compte de tiers | 3 | Ouverte | |
 | 4 | Fournisseur WhatsApp Business (accès direct ou prestataire) et dépôt des modèles | 4 | Ouverte | |
 | 5 | Fournisseur SMS (OTP et repli) | 1 et 4 | Ouverte | |
-| 6 | Base de données : PostgreSQL (recommandé) ou MySQL | 1 | Ouverte | |
+| 6 | Base de données : PostgreSQL (recommandé) ou MySQL | 1 | Ouverte | En attendant, le code du lot 1 suppose PostgreSQL (`btree_gist`, contrainte d'exclusion, `CHECK` par expression régulière, `jsonb`). Choisir MySQL demandera de réécrire ces migrations et d'ajouter le verrou applicatif décrit dans `DATABASE.md`. |
 | 7 | Secteur pilote (salons, cliniques, autre) | Pilote | Ouverte | |
-| 8 | Nom de la marque et nom de domaine | 1 | Ouverte | |
+| 8 | Nom de la marque et nom de domaine | 1 | Ouverte | « EasyCalendar » (nom du dépôt) sert de nom provisoire dans `APP_NAME` et les titres de page ; à remplacer une fois la marque choisie. |
 | 9 | Tarification : montant de l'abonnement et taux de commission | Pilote | Ouverte | |
 | 10 | Pas des créneaux par défaut (15 ou 30 minutes) et délai minimum de réservation | 2 | Ouverte | 30 min et 2 h proposés |
 | 11 | Politique d'annulation par défaut (24 h) | 2 | Ouverte | 24 h proposé |
