@@ -8,6 +8,8 @@ x-backend: &backend
     REDIS_HOST: redis
   volumes:
     - ./backend:/var/www/html
+    # Garde le vendor/ installé dans l'image : le montage du code le masquerait sinon.
+    - /var/www/html/vendor
   depends_on:
     postgres:
       condition: service_healthy
