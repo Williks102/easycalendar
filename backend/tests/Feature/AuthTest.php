@@ -126,6 +126,21 @@ class AuthTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('slug');
     }
 
+    public function test_reserved_slugs_are_refused_at_registration_and_in_the_profile(): void
+    {
+        $code = $this->requestCode('+2250700000001');
+
+        foreach (['dashboard', 'Dashboard', 'api'] as $slug) {
+            $this->postJson('/api/v1/auth/otp/verify', [
+                'phone' => '+2250700000001', 'code' => $code, 'name' => 'Ama', 'slug' => strtolower($slug) === $slug ? $slug : 'dashboard',
+            ])->assertStatus(422)->assertJsonValidationErrors('slug');
+        }
+
+        $pro = Professional::create(['phone' => '+2250700000009', 'name' => 'Bob', 'slug' => 'bob']);
+        $this->actingAs($pro, 'sanctum')->patchJson('/api/v1/me', ['slug' => 'dashboard'])
+            ->assertStatus(422)->assertJsonValidationErrors('slug');
+    }
+
     public function test_phone_must_be_e164(): void
     {
         $this->postJson('/api/v1/auth/otp/request', ['phone' => '0700000000'])
