@@ -28,5 +28,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 10)->by('otp-verify:'.$request->input('phone')),
             Limit::perMinutes(10, 30)->by('otp-verify-ip:'.$request->ip()),
         ]);
+
+        // Routes publiques : évite le balayage des créneaux et la réservation en rafale.
+        RateLimiter::for('public-slots', fn (Request $request) => Limit::perMinute(60)->by('slots:'.$request->ip()));
+        RateLimiter::for('public-bookings', fn (Request $request) => [
+            Limit::perMinute(5)->by('bookings-ip:'.$request->ip()),
+            Limit::perMinutes(10, 5)->by('bookings-phone:'.$request->input('customer.phone')),
+        ]);
     }
 }
