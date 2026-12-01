@@ -78,6 +78,10 @@ POST /api/v1/public/salon-ama/bookings
 - Transitions permises par `PATCH /bookings/{id}` : `pending_payment` ou `confirmed` → `cancelled_by_pro` ; `confirmed` → `completed` ou `no_show`, seulement une fois le rendez-vous commencé. Tout autre cas → `422`.
 - Annuler libère le créneau tout de suite. Le remboursement de l'acompte et l'annulation des rappels arrivent avec les lots 3 et 4.
 
+## Messages d'erreur
+
+Les messages (`message` et `errors`) sont en français et lisibles tels quels par l'utilisateur ; les traductions sont dans `backend/lang/fr/validation.php` (un test vérifie qu'aucune clé brute `validation.xxx` ne sort). Les identifiants de page réservés (`dashboard`, `api`, `login`…, liste dans `config/booking.php`) sont refusés à l'inscription et dans `PATCH /me`, car la page publique est servie à la racine (`/{slug}`).
+
 ## Règles
 
 - Les créneaux sont renvoyés en UTC avec le fuseau du professionnel ; l'affichage se fait côté front.
