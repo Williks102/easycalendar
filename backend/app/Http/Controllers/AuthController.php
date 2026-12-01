@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Professional;
+use App\Rules\NotReservedSlug;
 use App\Services\Otp\OtpService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,11 @@ class AuthController extends Controller
     private const PHONE_RULE = ['required', 'string', 'regex:/^\+[1-9][0-9]{7,14}$/'];
 
     private const SLUG_RULE = ['string', 'max:60', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/'];
+
+    private function slugRules(): array
+    {
+        return [...self::SLUG_RULE, new NotReservedSlug];
+    }
 
     public function requestOtp(Request $request, OtpService $otp): JsonResponse
     {
@@ -38,7 +44,7 @@ class AuthController extends Controller
             'phone' => self::PHONE_RULE,
             'code' => ['required', 'digits:6'],
             'name' => ['sometimes', 'string', 'max:120'],
-            'slug' => ['sometimes', ...self::SLUG_RULE],
+            'slug' => ['sometimes', ...$this->slugRules()],
             'business_name' => ['sometimes', 'nullable', 'string', 'max:160'],
             'password' => ['sometimes', 'nullable', 'string', 'min:8', 'max:100'],
         ]);
@@ -55,7 +61,7 @@ class AuthController extends Controller
                 // Code non consommé : le client peut corriger name/slug et renvoyer le même code.
                 $request->validate([
                     'name' => ['required', 'string', 'max:120'],
-                    'slug' => ['required', ...self::SLUG_RULE, 'unique:professionals,slug'],
+                    'slug' => ['required', ...$this->slugRules(), 'unique:professionals,slug'],
                 ]);
 
                 [$professional, $created] = $this->register($data);

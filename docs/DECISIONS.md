@@ -13,6 +13,6 @@
 | 7 | Secteur pilote (salons, cliniques, autre) | Pilote | Ouverte | |
 | 8 | Nom de la marque et nom de domaine | 1 | Ouverte | « EasyCalendar » (nom du dépôt) sert de nom provisoire dans `APP_NAME` et les titres de page ; à remplacer une fois la marque choisie. |
 | 9 | Tarification : montant de l'abonnement et taux de commission | Pilote | Ouverte | |
-| 10 | Pas des créneaux par défaut (15 ou 30 minutes) et délai minimum de réservation | 2 | Ouverte | 30 min et 2 h proposés |
+| 10 | Pas des créneaux par défaut (15 ou 30 minutes) et délai minimum de réservation | 2 | Ouverte | 30 min et 2 h proposés ; appliqués par défaut dans le code, réglables par `BOOKING_SLOT_STEP_MIN` et `BOOKING_MIN_NOTICE_HOURS` (pas encore par professionnel) |
 | 11 | Politique d'annulation par défaut (24 h) | 2 | Ouverte | 24 h proposé |
 | 12 | Conformité aux règles ivoiriennes de protection des données personnelles | 1 | Ouverte | |

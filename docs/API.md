@@ -17,8 +17,8 @@ Base : `/api/v1`. Réponses JSON. Authentification par jeton (Laravel Sanctum) c
 | `GET/POST/PATCH/DELETE /services` | Gère les services | Pro |
 | `GET/PUT /availability` | Horaires hebdomadaires (`PUT` remplace tout) ; `GET` renvoie aussi les exceptions | Pro |
 | `POST /availability/exceptions`, `DELETE /availability/exceptions/{id}` | Congés et horaires spéciaux (une exception par jour : un nouveau `POST` sur la même date remplace l'ancienne et répond `200` au lieu de `201` ; pour `closed`, les horaires envoyés sont ignorés) | Pro |
-| `GET /bookings?from=&to=&status=` | Agenda et liste | Pro |
-| `PATCH /bookings/{id}` | Annule, marque `completed` ou `no_show` | Pro |
+| `GET /bookings?from=&to=&status=` | Agenda et liste (`from` et `to` : jours `Y-m-d` inclus, par défaut aujourd'hui + 7 jours, 93 jours au plus) | Pro |
+| `PATCH /bookings/{id}` | `{ "status": "cancelled_by_pro" \| "completed" \| "no_show" }` | Pro |
 | `POST /webhooks/payments/{provider}` | Notification de paiement (signature vérifiée) | Agrégateur |
 | `POST /webhooks/whatsapp` | Statuts de livraison des messages | WhatsApp |
 
@@ -61,6 +61,26 @@ POST /api/v1/public/salon-ama/bookings
 - L'envoi du code passe par l'interface `OtpSender` ; tant que le fournisseur n'est pas choisi (décision 5), le code est écrit dans les journaux.
 - Un identifiant non numérique dans l'URL (`/services/abc`) renvoie `404`.
 - `DELETE /services/{id}` renvoie `409` si le service a déjà des rendez-vous : le désactiver (`is_active`) à la place.
+
+## Réservation publique (lot 2)
+
+- `GET /public/{slug}` : profil (nom, adresse, fuseau) et services actifs. Le téléphone du professionnel n'est jamais renvoyé. Un compte suspendu ou inconnu → `404`.
+- `GET /public/{slug}/slots?service_id=&date=YYYY-MM-DD` : `{ date, timezone, slots: ["2026-12-02T09:00:00Z", ...] }`, débuts en UTC. `date` : d'aujourd'hui à 90 jours (`422` sinon). Limite : 60 requêtes par minute et par IP.
+- `POST /public/{slug}/bookings` : crée un rendez-vous `pending_payment` retenu 10 minutes. `starts_at` est un instant UTC (`2026-12-02T09:30:00Z`) ; `operator` est facultatif pour l'instant.
+  - `201` : `{ booking_id, status, starts_at, ends_at, hold_expires_at, service, deposit_xof, payment }`. `payment` vaut `null` tant que l'intégration de l'agrégateur n'est pas faite (lot 3) ; il portera alors le lien de paiement. Le jeton d'annulation n'est jamais renvoyé : il part dans le message de confirmation (lot 4).
+  - `409` : le créneau vient d'être pris (ou chevauche un rendez-vous existant).
+  - `422` : créneau hors horaires, hors du pas, passé ou sous le délai minimum de réservation ; ou données invalides.
+  - `429` : 5 réservations par minute et par IP, 5 par 10 minutes et par numéro.
+  - Le client ayant déjà ce numéro WhatsApp est réutilisé (le dernier nom saisi est conservé).
+
+## Agenda du professionnel (lot 2)
+
+- Transitions permises par `PATCH /bookings/{id}` : `pending_payment` ou `confirmed` → `cancelled_by_pro` ; `confirmed` → `completed` ou `no_show`, seulement une fois le rendez-vous commencé. Tout autre cas → `422`.
+- Annuler libère le créneau tout de suite. Le remboursement de l'acompte et l'annulation des rappels arrivent avec les lots 3 et 4.
+
+## Messages d'erreur
+
+Les messages (`message` et `errors`) sont en français et lisibles tels quels par l'utilisateur ; les traductions sont dans `backend/lang/fr/validation.php` (un test vérifie qu'aucune clé brute `validation.xxx` ne sort). Les identifiants de page réservés (`dashboard`, `api`, `login`…, liste dans `config/booking.php`) sont refusés à l'inscription et dans `PATCH /me`, car la page publique est servie à la racine (`/{slug}`).
 
 ## Règles
 
