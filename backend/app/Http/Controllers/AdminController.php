@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Professional;
+use App\Models\Reminder;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,27 @@ class AdminController extends Controller
         ]);
 
         return response()->json(['id' => $payment->id, 'status' => $payment->status]);
+    }
+
+    /** GET /admin/reminders?status= : par défaut les messages en échec (échecs de notification à suivre). */
+    public function reminders(Request $request): JsonResponse
+    {
+        $data = $request->validate(['status' => ['sometimes', Rule::in(['scheduled', 'sent', 'delivered', 'failed', 'cancelled'])]]);
+
+        return response()->json(
+            Reminder::with(['booking.service:id,name', 'booking.professional:id,name,business_name', 'booking.customer:id,name,phone_whatsapp'])
+                ->where('status', $data['status'] ?? 'failed')
+                ->orderByDesc('id')->limit(200)->get()
+                ->map(fn (Reminder $r) => [
+                    'id' => $r->id, 'channel' => $r->channel, 'kind' => $r->kind, 'status' => $r->status, 'error' => $r->error,
+                    'scheduled_at' => $r->scheduled_at->utc()->format('Y-m-d\TH:i:s\Z'),
+                    'booking' => [
+                        'id' => $r->booking->id, 'service' => $r->booking->service->name,
+                        'professional' => $r->booking->professional->business_name ?? $r->booking->professional->name,
+                        'customer' => ['name' => $r->booking->customer->name, 'phone' => $r->booking->customer->phone_whatsapp],
+                    ],
+                ])
+        );
     }
 
     public function professionals(): JsonResponse

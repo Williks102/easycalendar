@@ -9,6 +9,11 @@ class LogOtpSender implements OtpSender
 {
     public function send(string $phone, string $code): void
     {
+        // Écrire les codes dans les journaux en production les exposerait : on refuse plutôt que de continuer.
+        if (app()->environment('production')) {
+            throw new \RuntimeException("Aucun fournisseur SMS n'est configuré pour envoyer les codes (décision 5 de docs/DECISIONS.md).");
+        }
+
         Log::info('OTP (développement)', ['phone' => $phone, 'code' => $code]);
     }
 }

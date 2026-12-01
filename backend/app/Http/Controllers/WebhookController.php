@@ -2,6 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Messaging\DeliveryStatus;
+use App\Messaging\InvalidMessagingWebhook;
+use App\Messaging\MessagingManager;
+use App\Messaging\ReminderPlanner;
+use App\Models\Reminder;
 use App\Payments\InvalidWebhookSignature;
 use App\Payments\PaymentManager;
 use App\Payments\PaymentProcessor;
@@ -32,6 +37,36 @@ class WebhookController extends Controller
         }
 
         $processor->handle($provider, $event, 'webhook');
+
+        return response()->json(['message' => 'ok']);
+    }
+
+    /**
+     * Statuts de livraison WhatsApp. Signature vérifiée avant tout traitement (400 si fausse) ; 200 pour
+     * tout contenu valide, même un identifiant inconnu (le fournisseur ne doit pas réessayer).
+     * « Livré » ne peut pas être effacé par un statut plus ancien ; « échec » déclenche le repli SMS.
+     */
+    public function whatsapp(Request $request, MessagingManager $messaging, ReminderPlanner $planner): JsonResponse
+    {
+        try {
+            $statuses = $messaging->whatsapp()->parseStatusWebhook($request);
+        } catch (InvalidMessagingWebhook) {
+            return response()->json(['message' => 'Signature invalide.'], 400);
+        }
+
+        foreach ($statuses as $status) {
+            $reminder = Reminder::where('channel', 'whatsapp')->where('provider_message_id', $status->providerMessageId)->first();
+            if (! $reminder || $reminder->status === 'delivered') {
+                continue;
+            }
+
+            if ($status->status === DeliveryStatus::DELIVERED) {
+                $reminder->update(['status' => 'delivered', 'error' => null]);
+            } elseif ($status->status === DeliveryStatus::FAILED) {
+                $reminder->update(['status' => 'failed', 'error' => mb_substr((string) $status->error, 0, 500) ?: 'Échec de livraison WhatsApp']);
+                $planner->fallbackToSms($reminder);
+            }
+        }
 
         return response()->json(['message' => 'ok']);
     }

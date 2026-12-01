@@ -8,6 +8,8 @@ use App\Models\Payment;
 use App\Models\Professional;
 use App\Models\Service;
 use Carbon\Carbon;
+use Tests\Support\RecordingSms;
+use Tests\Support\RecordingWhatsApp;
 
 /** Données de test communes : professionnel, service, client, rendez-vous et paiement. */
 trait CreatesBookings
@@ -33,6 +35,17 @@ trait CreatesBookings
         foreach (range(0, 6) as $weekday) {
             $this->pro->availabilityRules()->create(['weekday' => $weekday, 'start_time' => '08:00', 'end_time' => '20:00']);
         }
+    }
+
+    /** Remplace les fournisseurs WhatsApp et SMS par des doubles qui gardent les messages. */
+    protected function useRecordingMessaging(): void
+    {
+        RecordingWhatsApp::reset();
+        RecordingSms::reset();
+        config([
+            'messaging.whatsapp.driver' => 'recording', 'messaging.whatsapp.drivers.recording' => RecordingWhatsApp::class,
+            'messaging.sms.driver' => 'recording', 'messaging.sms.drivers.recording' => RecordingSms::class,
+        ]);
     }
 
     protected function makeBooking(string $startsAt = '2026-12-02 10:00:00', string $status = Booking::PENDING_PAYMENT, ?string $hold = '2026-12-01 08:10:00'): Booking

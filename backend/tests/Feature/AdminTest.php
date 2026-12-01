@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Payment;
 use App\Models\Professional;
+use App\Models\Reminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesBookings;
 use Tests\TestCase;
@@ -59,6 +60,22 @@ class AdminTest extends TestCase
             ->assertJsonPath('0.booking.professional', 'Salon Ama');
         $this->getJson('/api/v1/admin/payments?status=succeeded')->assertJsonCount(1)->assertJsonPath('0.provider_ref', 'ref_b');
         $this->getJson('/api/v1/admin/payments?status=bogus')->assertStatus(422);
+    }
+
+    public function test_admin_follows_the_failed_notifications(): void
+    {
+        $booking = $this->makeBooking('2026-12-03 10:00:00', 'confirmed');
+        $failed = Reminder::create(['booking_id' => $booking->id, 'channel' => 'whatsapp', 'kind' => 'confirmation', 'scheduled_at' => now(), 'status' => 'failed', 'error' => 'Numéro non inscrit']);
+        Reminder::create(['booking_id' => $booking->id, 'channel' => 'sms', 'kind' => 'confirmation', 'scheduled_at' => now(), 'status' => 'sent']);
+
+        $this->actingAs($this->pro, 'sanctum')->getJson('/api/v1/admin/reminders')->assertForbidden();
+
+        $this->actingAs($this->admin, 'sanctum');
+        $this->getJson('/api/v1/admin/reminders')->assertOk()->assertJsonCount(1)
+            ->assertJsonPath('0.id', $failed->id)->assertJsonPath('0.error', 'Numéro non inscrit')
+            ->assertJsonPath('0.booking.customer.name', 'Koné Awa')->assertJsonPath('0.booking.professional', 'Salon Ama');
+        $this->getJson('/api/v1/admin/reminders?status=sent')->assertJsonCount(1)->assertJsonPath('0.channel', 'sms');
+        $this->getJson('/api/v1/admin/reminders?status=bogus')->assertStatus(422);
     }
 
     public function test_admin_marks_a_manual_refund_and_it_is_logged(): void

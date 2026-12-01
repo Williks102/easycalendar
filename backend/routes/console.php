@@ -10,3 +10,9 @@ Schedule::command('bookings:expire')->everyMinute()->withoutOverlapping();
 
 // Réconciliation des paiements dont le webhook aurait été perdu (règle métier n°4).
 Schedule::command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping();
+
+// Rappels J-1 et H-2 à l'heure, sans double envoi (règle métier n°5).
+Schedule::command('reminders:send')->everyMinute()->withoutOverlapping();
+
+// Repli SMS : sans statut de livraison WhatsApp après 5 minutes.
+Schedule::command('reminders:sms-fallback')->everyMinute()->withoutOverlapping();
