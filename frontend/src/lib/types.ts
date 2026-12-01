@@ -19,15 +19,35 @@ export type PublicProfile = {
 
 export type SlotsResponse = { date: string; timezone: string; slots: string[] };
 
+export type PayoutOperator = "wave" | "orange" | "mtn" | "moov";
+
+export type PaymentInstructions = { amount_xof: number; checkout_url: string | null; instructions: string | null };
+
 export type CreatedBooking = {
   booking_id: number;
-  status: "pending_payment";
+  /** Jeton du rendez-vous : suivi du paiement, annulation et report (lien reçu aussi par message). */
+  token: string;
+  status: "pending_payment" | "confirmed";
   starts_at: string;
   ends_at: string;
-  hold_expires_at: string;
+  /** null quand il n'y a pas d'acompte : le rendez-vous est confirmé tout de suite. */
+  hold_expires_at: string | null;
   service: { id: number; name: string };
   deposit_xof: number;
-  payment: { amount_xof: number; checkout_url: string } | null;
+  payment: PaymentInstructions | null;
+};
+
+/** Rendez-vous lu par son jeton (GET /public/bookings/{token}). */
+export type BookingView = {
+  status: BookingStatus;
+  starts_at: string;
+  ends_at: string;
+  hold_expires_at: string | null;
+  customer_name: string;
+  deposit_xof: number;
+  payment_status: "pending" | "succeeded" | "failed" | "refund_due" | "refunded" | null;
+  service: { id: number; name: string; duration_min: number; price_xof: number };
+  professional: { slug: string; name: string; business_name: string | null; address: string | null; timezone: string };
 };
 
 export type BookingStatus =
@@ -57,6 +77,7 @@ export type Professional = {
   address: string | null;
   timezone: string;
   status: string;
+  is_admin?: boolean;
 };
 
 export type Service = PublicService & { buffer_min: number; is_active: boolean };
@@ -73,8 +94,6 @@ export type AvailabilityException = {
 };
 
 export type AvailabilityResponse = { rules: AvailabilityRule[]; exceptions: AvailabilityException[] };
-
-export type PayoutOperator = "wave" | "orange" | "mtn" | "moov";
 
 export type ProfessionalFull = Professional & {
   whatsapp_number: string | null;

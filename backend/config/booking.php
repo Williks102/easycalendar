@@ -15,7 +15,12 @@ return [
     'reserved_slugs' => [
         'dashboard', 'login', 'logout', 'register', 'admin', 'api', 'public', 'static', 'assets',
         'favicon', 'robots', 'sitemap', 'manifest', 'sw', 'health', 'up', 'next', 'app', 'www',
+        'bookings', 'rdv', 'paiement', 'webhooks', 'dev',
     ],
+
+    // Annulation ou report gratuit par le client : plus de N heures avant le rendez-vous
+    // (décision 11 de docs/DECISIONS.md : 24 h proposé ; pas encore réglable par professionnel).
+    'free_cancellation_hours' => (int) env('BOOKING_FREE_CANCELLATION_HOURS', 24),
 
     // Les créneaux ne sont proposés que pour les N prochains jours.
     'max_days_ahead' => 90,

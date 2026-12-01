@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Professional;
 use App\Rules\NotReservedSlug;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ class MeController extends Controller
 {
     public function show(Request $request): JsonResponse
     {
-        return response()->json($request->user());
+        return response()->json($this->payload($request->user()));
     }
 
     public function update(Request $request): JsonResponse
@@ -31,6 +32,12 @@ class MeController extends Controller
 
         $professional->update($data);
 
-        return response()->json($professional->fresh());
+        return response()->json($this->payload($professional->fresh()));
+    }
+
+    /** Le profil, avec `is_admin` pour que le frontend n'affiche l'administration qu'aux administrateurs. */
+    private function payload(Professional $professional): array
+    {
+        return [...$professional->toArray(), 'is_admin' => in_array($professional->phone, config('auth.admin_phones'), true)];
     }
 }

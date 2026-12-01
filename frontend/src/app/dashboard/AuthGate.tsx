@@ -36,7 +36,7 @@ export default function AuthGate({ children }: { children: (session: { token: st
 
   return (
     <>
-      <Nav />
+      <Nav token={token} onLoggedOut={clearToken} />
       {children({ token, logout })}
     </>
   );

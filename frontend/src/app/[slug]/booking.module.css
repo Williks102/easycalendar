@@ -78,3 +78,27 @@
   height: 1.5rem;
   margin-top: 0.125rem;
 }
+
+.operators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.25rem 0.5rem;
+}
+
+.operator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.operator input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.countdown {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

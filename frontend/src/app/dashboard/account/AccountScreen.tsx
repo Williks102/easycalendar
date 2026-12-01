@@ -3,16 +3,10 @@
 import { FormEvent, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { normalizePhone } from "@/lib/phone";
+import { OPERATORS } from "@/lib/operators";
 import type { PayoutOperator, ProfessionalFull } from "@/lib/types";
 import { useApiData } from "../useApiData";
 import styles from "../screens.module.css";
-
-const OPERATORS: { value: PayoutOperator; label: string }[] = [
-  { value: "wave", label: "Wave" },
-  { value: "orange", label: "Orange Money" },
-  { value: "mtn", label: "MTN Mobile Money" },
-  { value: "moov", label: "Moov Money" },
-];
 
 /** `onLoggedOut` révoque le jeton côté serveur puis le supprime ici : utilisé aussi pour « Se déconnecter ». */
 export default function AccountScreen({ token, onLoggedOut }: { token: string; onLoggedOut: () => void }) {
