@@ -5,6 +5,7 @@ import { STATUS_LABELS, actionsFor, groupByDay, whatsappLink, type AgendaAction 
 import { ApiError, apiFetch } from "@/lib/api";
 import { addDays, formatDay, formatTime, formatXof, startOfWeek, todayKey } from "@/lib/format";
 import type { AgendaBooking, Professional } from "@/lib/types";
+import SetupChecklist from "./SetupChecklist";
 import ShareLink from "./ShareLink";
 import styles from "./agenda.module.css";
 
@@ -98,15 +99,6 @@ export default function Agenda({ token, onLoggedOut }: { token: string; onLogged
     }
   }
 
-  async function logout() {
-    try {
-      await apiFetch("auth/logout", { method: "POST", token });
-    } catch {
-      /* le jeton local est supprimé quoi qu'il arrive */
-    }
-    onLoggedOut();
-  }
-
   const step = view === "week" ? 7 : 1;
   const title = pro ? (pro.business_name ?? pro.name) : "Mon agenda";
 
@@ -114,10 +106,9 @@ export default function Agenda({ token, onLoggedOut }: { token: string; onLogged
     <main className="page">
       <header className={styles.top}>
         <h1>{title}</h1>
-        <button type="button" className="button buttonSecondary" onClick={logout}>
-          Se déconnecter
-        </button>
       </header>
+
+      <SetupChecklist token={token} onLoggedOut={onLoggedOut} />
 
       <div className={styles.views} role="group" aria-label="Affichage de l'agenda">
         {VIEWS.map((v) => (

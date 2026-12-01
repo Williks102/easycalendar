@@ -96,3 +96,55 @@ describe("ApiError", () => {
     expect(error.fieldErrors.phone).toEqual(["Format invalide"]);
   });
 });
+
+import { copyDay, parseAmount, rulesToWeek, toTimeInput, validateDay, weekToRules } from "./hours";
+
+describe("hours", () => {
+  it("convertit les règles de l'API en semaine et inversement", () => {
+    const week = rulesToWeek([
+      { weekday: 2, start_time: "14:00:00", end_time: "18:00:00" },
+      { weekday: 2, start_time: "09:00:00", end_time: "12:00:00" },
+      { weekday: 6, start_time: "10:00:00", end_time: "13:00:00" },
+    ]);
+    expect(week[2]).toEqual([
+      { start: "09:00", end: "12:00" },
+      { start: "14:00", end: "18:00" },
+    ]);
+    expect(week[0]).toEqual([]);
+    expect(weekToRules(week)).toEqual([
+      { weekday: 2, start_time: "09:00", end_time: "12:00" },
+      { weekday: 2, start_time: "14:00", end_time: "18:00" },
+      { weekday: 6, start_time: "10:00", end_time: "13:00" },
+    ]);
+    expect(toTimeInput("09:00:00")).toBe("09:00");
+  });
+
+  it("valide les plages d'un jour comme l'API", () => {
+    expect(validateDay([])).toBeNull();
+    expect(validateDay([{ start: "09:00", end: "12:00" }, { start: "12:00", end: "15:00" }])).toBeNull();
+    expect(validateDay([{ start: "09:00", end: "" }])).toMatch(/Renseignez/);
+    expect(validateDay([{ start: "12:00", end: "09:00" }])).toMatch(/fin doit suivre/);
+    expect(validateDay([{ start: "12:00", end: "12:00" }])).toMatch(/fin doit suivre/);
+    expect(validateDay([{ start: "09:00", end: "12:00" }, { start: "11:00", end: "14:00" }])).toMatch(/chevaucher/);
+  });
+
+  it("copie un jour sur d'autres jours sans partager les objets", () => {
+    const week = rulesToWeek([{ weekday: 0, start_time: "09:00:00", end_time: "17:00:00" }]);
+    const copied = copyDay(week, 0, [1, 2]);
+    expect(copied[1]).toEqual([{ start: "09:00", end: "17:00" }]);
+    expect(copied[3]).toEqual([]);
+    copied[1][0].start = "10:00";
+    expect(copied[0][0].start).toBe("09:00");
+    expect(copied[2][0].start).toBe("09:00");
+  });
+
+  it("lit un montant en FCFA entier", () => {
+    expect(parseAmount("10000")).toBe(10000);
+    expect(parseAmount("10 000")).toBe(10000);
+    expect(parseAmount("0")).toBe(0);
+    expect(parseAmount("10,5")).toBeNull();
+    expect(parseAmount("-5")).toBeNull();
+    expect(parseAmount("")).toBeNull();
+    expect(parseAmount("abc")).toBeNull();
+  });
+});

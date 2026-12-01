@@ -58,3 +58,26 @@ export type Professional = {
   timezone: string;
   status: string;
 };
+
+export type Service = PublicService & { buffer_min: number; is_active: boolean };
+
+/** weekday : 0 = lundi ... 6 = dimanche ; heures au format « HH:MM:SS » renvoyé par l'API. */
+export type AvailabilityRule = { id?: number; weekday: number; start_time: string; end_time: string };
+
+export type AvailabilityException = {
+  id: number;
+  date: string;
+  type: "closed" | "custom";
+  start_time: string | null;
+  end_time: string | null;
+};
+
+export type AvailabilityResponse = { rules: AvailabilityRule[]; exceptions: AvailabilityException[] };
+
+export type PayoutOperator = "wave" | "orange" | "mtn" | "moov";
+
+export type ProfessionalFull = Professional & {
+  whatsapp_number: string | null;
+  payout_operator: PayoutOperator | null;
+  payout_phone: string | null;
+};
