@@ -18,9 +18,9 @@ Quatre lots, dans cet ordre. Durées estimées pour une petite équipe, à recal
 - [x] Service de calcul des créneaux libres (règles de `docs/SPEC.md`, section 4)
 - [x] `GET /public/{slug}` et `GET /public/{slug}/slots`
 - [x] Création du rendez-vous `pending_payment` avec transaction et contrôle de chevauchement
-- [ ] Page de réservation publique (Next.js, rendu serveur, mobile d'abord)
-- [ ] Tableau de bord pro : agenda jour/semaine, liste, annulation, `completed`, `no_show` (API faite : `GET /bookings`, `PATCH /bookings/{id}` ; écran à faire)
-- [ ] Génération du lien public et du QR code
+- [x] Page de réservation publique (Next.js, rendu serveur, mobile d'abord)
+- [x] Tableau de bord pro : agenda jour/semaine, liste, annulation, `completed`, `no_show`
+- [x] Génération du lien public et du QR code
 - [x] Tests : calcul des créneaux, concurrence sur un même créneau
 
 ## Lot 3 — Paiement (≈ 2 semaines)

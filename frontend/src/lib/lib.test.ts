@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { actionsFor, groupByDay, whatsappLink } from "./agenda";
+import { ApiError } from "./api";
+import { addDays, dayKey, formatDay, formatTime, startOfWeek, todayKey } from "./format";
+import { normalizePhone } from "./phone";
+import type { AgendaBooking } from "./types";
+
+const booking = (over: Partial<AgendaBooking>): AgendaBooking => ({
+  id: 1,
+  status: "confirmed",
+  starts_at: "2026-12-02T09:30:00Z",
+  ends_at: "2026-12-02T10:30:00Z",
+  service: { id: 1, name: "Coupe", duration_min: 60, price_xof: 10000, deposit_xof: 3000 },
+  customer: { id: 1, name: "Koné Awa", phone_whatsapp: "+2250700000000" },
+  ...over,
+});
+
+describe("normalizePhone", () => {
+  it("convertit les numéros ivoiriens en E.164", () => {
+    expect(normalizePhone("07 00 00 00 00")).toBe("+225" + "0700000000");
+    expect(normalizePhone("0700000000")).toBe("+2250700000000");
+    expect(normalizePhone("+225 07 00 00 00 00")).toBe("+2250700000000");
+    expect(normalizePhone("00225 0700000000")).toBe("+2250700000000");
+  });
+
+  it("refuse ce qui n'est pas un numéro", () => {
+    expect(normalizePhone("abc")).toBeNull();
+    expect(normalizePhone("123")).toBeNull();
+    expect(normalizePhone("")).toBeNull();
+  });
+});
+
+describe("dates", () => {
+  it("affiche l'heure dans le fuseau du professionnel", () => {
+    expect(formatTime("2026-12-02T09:30:00Z", "Africa/Abidjan")).toBe("09:30");
+    expect(formatTime("2026-12-02T09:30:00Z", "Africa/Lagos")).toBe("10:30");
+  });
+
+  it("calcule le jour dans le fuseau, pas en UTC", () => {
+    expect(dayKey("2026-12-01T23:30:00Z", "Africa/Lagos")).toBe("2026-12-02");
+    expect(dayKey("2026-12-01T23:30:00Z", "Africa/Abidjan")).toBe("2026-12-01");
+    expect(todayKey("Africa/Lagos", new Date("2026-12-01T23:30:00Z"))).toBe("2026-12-02");
+  });
+
+  it("ajoute des jours en passant les fins de mois et d'année", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("commence la semaine le lundi", () => {
+    expect(startOfWeek("2026-12-02")).toBe("2026-11-30"); // mercredi -> lundi
+    expect(startOfWeek("2026-11-30")).toBe("2026-11-30"); // lundi
+    expect(startOfWeek("2026-12-06")).toBe("2026-11-30"); // dimanche -> lundi précédent
+  });
+
+  it("écrit le jour en français", () => {
+    expect(formatDay("2026-12-02")).toBe("mercredi 2 décembre");
+  });
+});
+
+describe("agenda", () => {
+  it("regroupe par jour local et trie", () => {
+    const groups = groupByDay(
+      [
+        booking({ id: 3, starts_at: "2026-12-03T09:00:00Z" }),
+        booking({ id: 2, starts_at: "2026-12-02T14:00:00Z" }),
+        booking({ id: 1, starts_at: "2026-12-02T09:00:00Z" }),
+      ],
+      "Africa/Abidjan",
+    );
+    expect(groups.map((g) => g.day)).toEqual(["2026-12-02", "2026-12-03"]);
+    expect(groups[0].bookings.map((b) => b.id)).toEqual([1, 2]);
+  });
+
+  it("propose les actions selon le statut et l'heure (docs/API.md)", () => {
+    const before = new Date("2026-12-02T08:00:00Z");
+    const after = new Date("2026-12-02T11:00:00Z");
+
+    expect(actionsFor(booking({}), before).map((a) => a.status)).toEqual(["cancelled_by_pro"]);
+    expect(actionsFor(booking({}), after).map((a) => a.status)).toEqual(["completed", "no_show", "cancelled_by_pro"]);
+    expect(actionsFor(booking({ status: "pending_payment" }), after).map((a) => a.status)).toEqual(["cancelled_by_pro"]);
+    for (const status of ["completed", "no_show", "expired", "cancelled_by_pro", "cancelled_by_customer"] as const) {
+      expect(actionsFor(booking({ status }), after)).toEqual([]);
+    }
+  });
+
+  it("construit le lien WhatsApp avec les seuls chiffres", () => {
+    expect(whatsappLink("+2250700000000")).toBe("https://wa.me/2250700000000");
+  });
+});
+
+describe("ApiError", () => {
+  it("garde le statut et les erreurs par champ", () => {
+    const error = new ApiError(422, "Invalide", { phone: ["Format invalide"] });
+    expect(error.status).toBe(422);
+    expect(error.fieldErrors.phone).toEqual(["Format invalide"]);
+  });
+});
