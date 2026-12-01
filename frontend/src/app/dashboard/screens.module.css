@@ -1,0 +1,109 @@
+.row {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 480px) {
+  .row2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.itemTitle {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+.itemMeta {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.suffix {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.suffix .input {
+  flex: 1;
+}
+
+.day {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0;
+}
+
+.dayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.dayName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.range .field {
+  flex: 1 1 7rem;
+  margin: 0;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.25rem 0.5rem;
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.radio input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.progress {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.progress li {
+  margin-bottom: 0.25rem;
+}
+
+.done {
+  color: var(--success);
+  font-weight: 600;
+}
