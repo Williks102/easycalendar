@@ -1,0 +1,103 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.top h1 {
+  margin: 0;
+}
+
+.views {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.view {
+  min-height: var(--tap);
+  font: inherit;
+  font-weight: 600;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.view[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.period {
+  flex: 1 1 10rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Majuscule à la première lettre seulement (« Lundi 30 novembre », pas « Novembre »). */
+.period::first-letter,
+.day::first-letter {
+  text-transform: uppercase;
+}
+
+.day {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.bookings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bookings p {
+  margin: 0 0 0.25rem;
+}
+
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* Le statut est toujours écrit dans le badge ; la couleur ne fait que le renforcer. */
+.confirmed,
+.completed {
+  color: var(--success);
+}
+
+.pending_payment {
+  color: var(--accent-strong);
+}
+
+.cancelled_by_customer,
+.cancelled_by_pro,
+.no_show,
+.expired {
+  color: var(--danger);
+}
