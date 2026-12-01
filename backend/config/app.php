@@ -65,6 +65,9 @@ return [
     |
     */
 
+    // Adresse publique du frontend (première origine de FRONTEND_URL) : liens des messages et du paiement.
+    'frontend_url' => trim(explode(',', (string) env('FRONTEND_URL', 'http://localhost:3000'))[0]),
+
     'timezone' => 'UTC',
 
     /*

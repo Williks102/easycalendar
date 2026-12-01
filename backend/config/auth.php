@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Administrateurs de la plateforme
+    |--------------------------------------------------------------------------
+    |
+    | Numéros (E.164, séparés par des virgules) des comptes professionnels qui ont aussi accès
+    | aux routes /admin : paiements à rembourser, suspension de comptes. Pas de table dédiée
+    | en V1 (huit tables suffisent, docs/DATABASE.md) ; aucun secret ici, seulement des numéros.
+    |
+    */
+
+    'admin_phones' => array_filter(array_map('trim', explode(',', (string) env('ADMIN_PHONES', '')))),
+
 ];

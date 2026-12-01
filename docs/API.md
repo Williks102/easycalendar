@@ -73,10 +73,19 @@ POST /api/v1/public/salon-ama/bookings
   - `429` : 5 réservations par minute et par IP, 5 par 10 minutes et par numéro.
   - Le client ayant déjà ce numéro WhatsApp est réutilisé (le dernier nom saisi est conservé).
 
+## Paiement (lot 3)
+
+- `POST /public/{slug}/bookings` : `operator` (`wave`, `orange`, `mtn`, `moov`) est **obligatoire** quand le service a un acompte (`422` sinon). La réponse `201` ajoute `token` (jeton du rendez-vous, pour suivre le paiement, annuler ou reporter) et `payment: { amount_xof, checkout_url, instructions }`. Sans acompte : `status: "confirmed"`, `payment: null`, `hold_expires_at: null`. `502` si le fournisseur de paiement est indisponible (le créneau est libéré).
+- `GET /public/bookings/{token}` : état du rendez-vous et du paiement (`status`, `payment_status`, service, professionnel, dates). Sert au suivi après la demande de paiement.
+- `POST /public/bookings/{token}/payments` `{ operator }` : nouvel essai après un échec. `409` si un paiement est déjà en cours, ou si le créneau n'est plus retenu ; `502` si le fournisseur est indisponible.
+- `POST /webhooks/payments/{provider}` : signature vérifiée avant tout traitement (`400` si fausse), `404` si le fournisseur est inconnu, `403` hors liste d'adresses autorisées (si configurée), `200` pour tout événement valide, doublon compris.
+- `POST /dev/fake-payments/{ref}` `{ status: "succeeded" | "failed" }` : simulation, **absente** hors fournisseur `fake` et en production.
+- Administration (comptes dont le numéro est dans `ADMIN_PHONES`, `403` sinon) : `GET /admin/payments?status=`, `POST /admin/payments/{id}/refunded`, `GET /admin/professionals`, `PATCH /admin/professionals/{id}` `{ status: "active" | "suspended" }` (la suspension révoque les jetons).
+
 ## Agenda du professionnel (lot 2)
 
 - Transitions permises par `PATCH /bookings/{id}` : `pending_payment` ou `confirmed` → `cancelled_by_pro` ; `confirmed` → `completed` ou `no_show`, seulement une fois le rendez-vous commencé. Tout autre cas → `422`.
-- Annuler libère le créneau tout de suite. Le remboursement de l'acompte et l'annulation des rappels arrivent avec les lots 3 et 4.
+- Annuler libère le créneau tout de suite. Annulé par le professionnel, l'acompte payé passe `refund_due` (remboursement manuel). L'annulation des rappels arrive avec le lot 4.
 
 ## Messages d'erreur
 

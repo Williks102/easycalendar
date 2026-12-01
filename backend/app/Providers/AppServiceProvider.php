@@ -29,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 30)->by('otp-verify-ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('public-token', fn (Request $request) => Limit::perMinute(60)->by('token:'.$request->ip()));
+
         // Routes publiques : évite le balayage des créneaux et la réservation en rafale.
         RateLimiter::for('public-slots', fn (Request $request) => Limit::perMinute(60)->by('slots:'.$request->ip()));
         RateLimiter::for('public-bookings', fn (Request $request) => [

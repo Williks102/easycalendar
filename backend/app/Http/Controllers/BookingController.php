@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\BookingCancelled;
 use App\Models\Booking;
+use App\Services\Booking\BookingCancellation;
+use App\Services\Booking\BookingNotCancellable;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +55,7 @@ class BookingController extends Controller
     }
 
     /** PATCH /bookings/{id} : annule, marque `completed` ou `no_show`. */
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, int $id, BookingCancellation $cancellation): JsonResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(array_keys(self::TRANSITIONS))]]);
 
@@ -67,7 +70,16 @@ class BookingController extends Controller
             throw ValidationException::withMessages(['status' => "Le rendez-vous n'a pas encore eu lieu."]);
         }
 
-        $booking->update(['status' => $data['status']]);
+        if ($data['status'] === Booking::CANCELLED_BY_PRO) {
+            try {
+                // Annulation par le professionnel : l'acompte payé est à rembourser au client.
+                $cancellation->cancel($booking, BookingCancelled::BY_PRO);
+            } catch (BookingNotCancellable $e) {
+                throw ValidationException::withMessages(['status' => $e->getMessage()]);
+            }
+        } else {
+            $booking->update(['status' => $data['status']]);
+        }
 
         return response()->json($booking->load(['service:id,name,duration_min,price_xof,deposit_xof', 'customer:id,name,phone_whatsapp']));
     }

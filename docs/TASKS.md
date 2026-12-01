@@ -26,14 +26,15 @@ Quatre lots, dans cet ordre. Durées estimées pour une petite équipe, à recal
 
 ## Lot 3 — Paiement (≈ 2 semaines)
 
-- [ ] Interface `PaymentProvider` et implémentation de l'agrégateur retenu
-- [ ] Création du paiement et du lien ou de la demande de validation
-- [ ] Webhook : signature, idempotence, confirmation du rendez-vous
-- [ ] Tâche d'expiration des créneaux (10 minutes)
-- [ ] Tâche de réconciliation (toutes les 5 minutes)
-- [ ] Gestion du paiement tardif et du marquage `refund_due`
-- [ ] Écran administrateur minimal : paiements, remboursements manuels
-- [ ] Tests : doublon de webhook, webhook perdu, paiement tardif
+- [x] Interface `PaymentProvider` (simulateur `fake` en attendant l'agrégateur : décision 1 ouverte)
+- [ ] Implémentation de l'agrégateur retenu
+- [x] Création du paiement et du lien ou de la demande de validation
+- [x] Webhook : signature, idempotence, confirmation du rendez-vous
+- [x] Tâche d'expiration des créneaux (10 minutes)
+- [x] Tâche de réconciliation (toutes les 5 minutes)
+- [x] Gestion du paiement tardif et du marquage `refund_due`
+- [ ] Écran administrateur minimal : paiements, remboursements manuels (API faite, écran à faire)
+- [x] Tests : doublon de webhook, webhook perdu, paiement tardif
 
 ## Lot 4 — Notifications (≈ 2 semaines)
 

@@ -4,7 +4,7 @@
 
 | # | Décision | Lot concerné | État | Choix retenu |
 | --- | --- | --- | --- | --- |
-| 1 | Agrégateur de paiement mobile money (opérateurs couverts, frais, webhooks, sandbox) | 3 | Ouverte | |
+| 1 | Agrégateur de paiement mobile money (opérateurs couverts, frais, webhooks, sandbox) | 3 | Ouverte | Infrastructure prête derrière `PaymentProvider` avec un simulateur ; reste à écrire le fournisseur réel (voir `PAYMENTS.md`) |
 | 2 | Flux des fonds : compte de la plateforme puis reversement, ou paiement direct au professionnel | 3 | Ouverte | |
 | 3 | Exigences réglementaires pour encaisser pour le compte de tiers | 3 | Ouverte | |
 | 4 | Fournisseur WhatsApp Business (accès direct ou prestataire) et dépôt des modèles | 4 | Ouverte | |

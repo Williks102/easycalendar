@@ -99,7 +99,8 @@ class PublicBookingTest extends TestCase
             ->assertJsonPath('ends_at', '2026-12-02T10:30:00Z')
             ->assertJsonPath('hold_expires_at', '2026-12-01T08:10:00Z') // maintenant + 10 minutes
             ->assertJsonPath('deposit_xof', 3000)
-            ->assertJsonPath('payment', null)
+            ->assertJsonPath('payment.amount_xof', 3000)
+            ->assertJsonStructure(['token', 'payment' => ['checkout_url', 'instructions']])
             ->assertJsonMissingPath('cancel_token');
 
         $booking = Booking::firstOrFail();

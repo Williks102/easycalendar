@@ -37,6 +37,19 @@ Remboursement automatique (`refund`) : V2.
 - **Journalisation** : contenu brut de chaque webhook dans `payments.raw_payload`.
 - Montants en FCFA entiers, jamais de conversion.
 
+## État de l'implémentation (lot 3)
+
+L'infrastructure est en place **sans agrégateur réel** : tout passe par `App\Payments\PaymentProvider` (`backend/app/Payments`). Le fournisseur `fake` simule les paiements en développement et en test ; il est **refusé en production**.
+
+- **Brancher l'agrégateur retenu** : écrire une classe qui implémente `PaymentProvider` (`createCharge`, `getStatus`, `parseWebhook` avec vérification de signature), l'ajouter à `config/payments.php` (`providers`), renseigner `PAYMENT_PROVIDER` et ses secrets dans l'environnement. Aucun autre code à changer.
+- **Création du paiement** : `POST /public/{slug}/bookings` crée le rendez-vous et une ligne `payments` (`pending`) dans la même transaction, puis appelle le fournisseur hors transaction. Si le fournisseur échoue : paiement `failed`, créneau libéré, réponse `502`. Sans acompte (`deposit_xof = 0`), le rendez-vous est confirmé tout de suite.
+- **Traitement des événements** (`PaymentProcessor`) : webhook et réconciliation passent par le même code, qui verrouille la ligne du paiement. Un doublon ou une course entre webhook et réconciliation ne confirme qu'une fois. Le contenu brut de chaque événement est ajouté à `payments.raw_payload` (liste, dans l'ordre d'arrivée).
+- **Cas particuliers** : montant différent de l'acompte attendu, double paiement, paiement sur un rendez-vous annulé, ou tardif sur un créneau repris → `refund_due`. Paiement tardif sur un créneau encore libre → rendez-vous confirmé.
+- **Annulation** : par le professionnel, l'acompte payé passe `refund_due` ; par le client plus de 24 h avant, idem ; moins de 24 h avant, le professionnel le garde.
+- **Tâches planifiées** : `bookings:expire` chaque minute, `payments:reconcile` toutes les 5 minutes (un paiement resté `pending` plus de 24 h est abandonné).
+- **Remboursements manuels** : `GET /admin/payments` (par défaut les `refund_due`), puis `POST /admin/payments/{id}/refunded` une fois le client remboursé à la main. Administrateurs : numéros listés dans `ADMIN_PHONES`.
+- **Simulation en développement** : `php artisan payments:simulate {ref} succeeded|failed [--lost-webhook]`, ou la page `/paiement/simulation/{ref}` du frontend.
+
 ## Tests à écrire
 
 - Webhook valide, webhook en double, signature invalide.
