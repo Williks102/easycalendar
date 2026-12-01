@@ -15,11 +15,31 @@ type AdminPayment = {
   booking: { id: number; status: string; starts_at: string; service: string; professional: string; customer: { name: string; phone: string } };
 };
 
+type AdminReminder = {
+  id: number;
+  channel: "whatsapp" | "sms";
+  kind: string;
+  status: string;
+  error: string | null;
+  scheduled_at: string;
+  booking: { id: number; service: string; professional: string; customer: { name: string; phone: string } };
+};
+
+const KIND_LABELS: Record<string, string> = {
+  confirmation: "Confirmation",
+  pro_new_booking: "Nouveau rendez-vous (professionnel)",
+  reminder_d1: "Rappel J-1",
+  reminder_h2: "Rappel H-2",
+  cancellation: "Annulation",
+  payment_expired: "Paiement expiré",
+};
+
 type AdminProfessional = { id: number; name: string; business_name: string | null; slug: string; phone: string; status: "active" | "suspended" };
 
 export default function AdminScreen({ token, onLoggedOut }: { token: string; onLoggedOut: () => void }) {
   const payments = useApiData<AdminPayment[]>("admin/payments", token, onLoggedOut);
   const pros = useApiData<AdminProfessional[]>("admin/professionals", token, onLoggedOut);
+  const reminders = useApiData<AdminReminder[]>("admin/reminders", token, onLoggedOut);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
 
@@ -89,6 +109,26 @@ export default function AdminScreen({ token, onLoggedOut }: { token: string; onL
                   >
                     Marquer comme remboursé
                   </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="failures-title">
+            <h2 id="failures-title">Messages en échec</h2>
+            <p className="muted">Messages WhatsApp ou SMS que le fournisseur n&apos;a pas pu envoyer.</p>
+            {reminders.loading && <p className="muted">Chargement…</p>}
+            {reminders.data && reminders.data.length === 0 && <p className="card muted">Aucun message en échec.</p>}
+            <ul className={styles.list}>
+              {reminders.data?.map((r) => (
+                <li key={r.id} className="card">
+                  <p className={styles.itemTitle}>
+                    {KIND_LABELS[r.kind] ?? r.kind} · {r.channel === "whatsapp" ? "WhatsApp" : "SMS"}
+                  </p>
+                  <p className={styles.itemMeta}>
+                    {r.booking.customer.name} ({r.booking.customer.phone}) · {r.booking.service} chez {r.booking.professional} · prévu le {formatDateTime(r.scheduled_at)}
+                  </p>
+                  {r.error && <p>Cause : {r.error}</p>}
                 </li>
               ))}
             </ul>

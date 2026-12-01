@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { formatCountdown, secondsLeft } from "@/lib/countdown";
@@ -78,6 +79,12 @@ export default function PaymentPanel({ created, title, day, timeZone }: { create
           <p>{when}</p>
           {created.deposit_xof > 0 && <p>Acompte de {formatXof(created.deposit_xof)} reçu. Merci !</p>}
           <p className="muted">Vous allez recevoir la confirmation et les rappels sur WhatsApp.</p>
+          <p>
+            <Link href={`/rdv/${created.token}`} className="button buttonSecondary">
+              Gérer mon rendez-vous
+            </Link>
+          </p>
+          <p className="muted">Gardez ce lien (il est aussi dans le message de confirmation) pour annuler ou reporter.</p>
         </div>
       </main>
     );

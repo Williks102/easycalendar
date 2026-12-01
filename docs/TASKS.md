@@ -38,14 +38,14 @@ Quatre lots, dans cet ordre. Durées estimées pour une petite équipe, à recal
 
 ## Lot 4 — Notifications (≈ 2 semaines)
 
-- [ ] Modèles WhatsApp soumis et approuvés (à lancer dès le lot 1)
-- [ ] Création des `reminders` à la confirmation (J-1 et H-2)
-- [ ] Envoi planifié chaque minute, sans double envoi
-- [ ] Webhook de statut WhatsApp
-- [ ] Repli SMS après 5 minutes sans livraison
-- [ ] Annulation et report par lien (pages publiques sans compte)
-- [ ] Messages à l'annulation et à l'expiration du paiement
-- [ ] Tests : planification, annulation des rappels, repli SMS
+- [ ] Modèles WhatsApp soumis et approuvés (à lancer dès le lot 1 : **action à faire chez le fournisseur dès qu'il est choisi** ; textes prêts dans `docs/NOTIFICATIONS.md`)
+- [x] Création des `reminders` à la confirmation (J-1 et H-2)
+- [x] Envoi planifié chaque minute, sans double envoi
+- [x] Webhook de statut WhatsApp
+- [x] Repli SMS après 5 minutes sans livraison
+- [x] Annulation et report par lien (pages publiques sans compte)
+- [x] Messages à l'annulation et à l'expiration du paiement
+- [x] Tests : planification, annulation des rappels, repli SMS
 
 ## Pilote (2 à 4 semaines)
 

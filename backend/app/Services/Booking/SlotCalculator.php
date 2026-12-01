@@ -18,9 +18,10 @@ use Carbon\CarbonInterface;
 class SlotCalculator
 {
     /**
+     * @param  int|null  $ignoreBookingId  rendez-vous à ne pas compter comme occupé (celui qu'on déplace)
      * @return list<CarbonImmutable> Débuts des créneaux libres, en UTC, triés.
      */
-    public function freeSlots(Professional $pro, Service $service, string $date, ?CarbonInterface $now = null): array
+    public function freeSlots(Professional $pro, Service $service, string $date, ?CarbonInterface $now = null, ?int $ignoreBookingId = null): array
     {
         $now = CarbonImmutable::instance($now ?? now());
         $slots = $this->scheduledSlots($pro, $service, $date, $now);
@@ -29,7 +30,7 @@ class SlotCalculator
             return [];
         }
 
-        $busy = $this->busyIntervals($pro, $slots[0], end($slots)->addMinutes($this->occupied($service)), $now);
+        $busy = $this->busyIntervals($pro, $slots[0], end($slots)->addMinutes($this->occupied($service)), $now, $ignoreBookingId);
 
         return array_values(array_filter($slots, function (CarbonImmutable $start) use ($service, $busy) {
             $end = $start->addMinutes($this->occupied($service));
@@ -118,10 +119,11 @@ class SlotCalculator
      *
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */
-    private function busyIntervals(Professional $pro, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $now): array
+    private function busyIntervals(Professional $pro, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $now, ?int $ignoreBookingId = null): array
     {
         return Booking::query()
             ->where('professional_id', $pro->id)
+            ->when($ignoreBookingId, fn ($q) => $q->where('id', '!=', $ignoreBookingId))
             ->where('starts_at', '<', $to)
             ->where('blocked_until', '>', $from)
             ->where(function ($q) use ($now) {

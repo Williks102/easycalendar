@@ -19,11 +19,15 @@ Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp'])->middlewar
 
 // Notifications des fournisseurs : pas d'authentification, la signature fait foi.
 Route::post('/webhooks/payments/{provider}', [WebhookController::class, 'payment']);
+Route::post('/webhooks/whatsapp', [WebhookController::class, 'whatsapp']);
 
 // Rendez-vous consulté par son jeton (lien envoyé au client).
 Route::prefix('public/bookings/{token}')->middleware('throttle:public-token')->group(function () {
     Route::get('/', [PublicBookingController::class, 'show']);
     Route::post('/payments', [PublicBookingController::class, 'pay']);
+    Route::post('/cancel', [PublicBookingController::class, 'cancel'])->middleware('throttle:public-booking-change');
+    Route::get('/slots', [PublicBookingController::class, 'slots']);
+    Route::post('/reschedule', [PublicBookingController::class, 'reschedule'])->middleware('throttle:public-booking-change');
 });
 
 // Simulation de paiement, seulement avec le fournisseur factice et hors production.
@@ -50,6 +54,7 @@ Route::middleware(['auth:sanctum', 'professional.active'])->group(function () {
     Route::prefix('admin')->middleware('admin')->group(function () {
         Route::get('/payments', [AdminController::class, 'payments']);
         Route::post('/payments/{id}/refunded', [AdminController::class, 'markRefunded'])->whereNumber('id');
+        Route::get('/reminders', [AdminController::class, 'reminders']);
         Route::get('/professionals', [AdminController::class, 'professionals']);
         Route::patch('/professionals/{id}', [AdminController::class, 'updateProfessional'])->whereNumber('id');
     });
