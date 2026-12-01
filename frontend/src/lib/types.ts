@@ -38,6 +38,8 @@ export type CreatedBooking = {
 };
 
 /** Rendez-vous lu par son jeton (GET /public/bookings/{token}). */
+export type CancellationDeposit = "refund" | "kept" | "none";
+
 export type BookingView = {
   status: BookingStatus;
   starts_at: string;
@@ -48,6 +50,14 @@ export type BookingView = {
   payment_status: "pending" | "succeeded" | "failed" | "refund_due" | "refunded" | null;
   service: { id: number; name: string; duration_min: number; price_xof: number };
   professional: { slug: string; name: string; business_name: string | null; address: string | null; timezone: string };
+};
+
+/** Rendez-vous du lien reçu par message : ajoute ce que le client peut faire (GET /public/bookings/{token}). */
+export type ManagedBooking = BookingView & {
+  can_cancel: boolean;
+  can_reschedule: boolean;
+  free_cancellation_hours: number;
+  cancellation_deposit: CancellationDeposit;
 };
 
 export type BookingStatus =

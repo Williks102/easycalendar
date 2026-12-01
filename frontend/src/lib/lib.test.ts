@@ -165,3 +165,20 @@ describe("countdown", () => {
     expect(formatCountdown(0)).toBe("0:00");
   });
 });
+
+import { cancelledMessage, cancellationWarning } from "./policy";
+
+describe("politique d'annulation", () => {
+  it("annonce le sort de l'acompte avant l'annulation", () => {
+    expect(cancellationWarning("refund", 3000, 24)).toBe("Annulation gratuite : votre acompte de 3 000 FCFA vous sera remboursé.");
+    expect(cancellationWarning("kept", 3000, 24)).toContain("À moins de 24 h du rendez-vous");
+    expect(cancellationWarning("kept", 3000, 24)).toContain("reste acquis au professionnel");
+    expect(cancellationWarning("none", 0, 24)).toContain("sans frais");
+  });
+
+  it("confirme le sort de l'acompte après l'annulation", () => {
+    expect(cancelledMessage("refund_due", 3000)).toContain("vous sera remboursé");
+    expect(cancelledMessage("deposit_kept", 3000)).toContain("reste acquis");
+    expect(cancelledMessage("no_deposit", 0)).toBe("Votre rendez-vous est annulé.");
+  });
+});

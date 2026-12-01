@@ -43,7 +43,7 @@ Quatre lots, dans cet ordre. Durées estimées pour une petite équipe, à recal
 - [x] Envoi planifié chaque minute, sans double envoi
 - [x] Webhook de statut WhatsApp
 - [x] Repli SMS après 5 minutes sans livraison
-- [ ] Annulation et report par lien (pages publiques sans compte)
+- [x] Annulation et report par lien (pages publiques sans compte)
 - [x] Messages à l'annulation et à l'expiration du paiement
 - [x] Tests : planification, annulation des rappels, repli SMS
 
