@@ -47,13 +47,17 @@
   flex: 1 1 10rem;
   font-weight: 600;
   text-align: center;
-  text-transform: capitalize;
+}
+
+/* Majuscule à la première lettre seulement (« Lundi 30 novembre », pas « Novembre »). */
+.period::first-letter,
+.day::first-letter {
+  text-transform: uppercase;
 }
 
 .day {
   margin: 1.25rem 0 0.5rem;
   font-size: 1.125rem;
-  text-transform: capitalize;
 }
 
 .bookings {
