@@ -148,3 +148,20 @@ describe("hours", () => {
     expect(parseAmount("abc")).toBeNull();
   });
 });
+
+import { formatCountdown, secondsLeft } from "./countdown";
+
+describe("countdown", () => {
+  it("compte les secondes restantes sans jamais être négatif", () => {
+    const now = Date.parse("2026-12-01T08:00:00Z");
+    expect(secondsLeft("2026-12-01T08:10:00Z", now)).toBe(600);
+    expect(secondsLeft("2026-12-01T08:00:00.400Z", now)).toBe(1);
+    expect(secondsLeft("2026-12-01T07:59:00Z", now)).toBe(0);
+  });
+
+  it("formate en minutes:secondes", () => {
+    expect(formatCountdown(125)).toBe("2:05");
+    expect(formatCountdown(600)).toBe("10:00");
+    expect(formatCountdown(0)).toBe("0:00");
+  });
+});

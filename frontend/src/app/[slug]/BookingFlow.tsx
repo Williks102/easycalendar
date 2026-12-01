@@ -3,8 +3,10 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { addDays, formatDay, formatTime, formatXof, todayKey } from "@/lib/format";
+import { OPERATORS } from "@/lib/operators";
 import { normalizePhone } from "@/lib/phone";
-import type { CreatedBooking, PublicProfile, PublicService, SlotsResponse } from "@/lib/types";
+import type { CreatedBooking, PayoutOperator, PublicProfile, PublicService, SlotsResponse } from "@/lib/types";
+import PaymentPanel from "./PaymentPanel";
 import styles from "./booking.module.css";
 
 type SlotsResult = { key: string; error: string | null; slots: string[] };
@@ -24,11 +26,12 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [operator, setOperator] = useState<PayoutOperator | "">("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   // Affiché dans la section des créneaux : le formulaire se referme quand le créneau est repris.
   const [slotTaken, setSlotTaken] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; consent?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; consent?: string; operator?: string }>({});
   const [booking, setBooking] = useState<CreatedBooking | null>(null);
 
   // Clé de la requête en cours : tant que le résultat n'est pas celui de cette clé, on charge.
@@ -85,6 +88,7 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
     if (!name.trim()) errors.name = "Indiquez votre nom.";
     if (!e164) errors.phone = "Numéro invalide. Exemple : 07 00 00 00 00.";
     if (!consent) errors.consent = "Cochez la case pour recevoir la confirmation et les rappels.";
+    if (service.deposit_xof > 0 && !operator) errors.operator = "Choisissez l'opérateur avec lequel vous payez l'acompte.";
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length > 0 || !e164) return;
@@ -93,7 +97,7 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
     try {
       const created = await apiFetch<CreatedBooking>(`public/${profile.slug}/bookings`, {
         method: "POST",
-        body: { service_id: service.id, starts_at: slot, customer: { name: name.trim(), phone: e164 } },
+        body: { service_id: service.id, starts_at: slot, customer: { name: name.trim(), phone: e164 }, ...(operator ? { operator } : {}) },
       });
       setBooking(created);
     } catch (error) {
@@ -101,6 +105,8 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
         setSlotTaken(true);
         setSlot(null);
         setReload((n) => n + 1);
+      } else if (error instanceof ApiError && error.status === 422 && error.fieldErrors["operator"]) {
+        setFieldErrors({ operator: error.fieldErrors["operator"][0] });
       } else if (error instanceof ApiError && error.status === 422 && error.fieldErrors["customer.phone"]) {
         setFieldErrors({ phone: "Numéro invalide. Exemple : 07 00 00 00 00." });
       } else {
@@ -114,26 +120,7 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
   const title = profile.business_name ?? profile.name;
 
   if (booking && service) {
-    return (
-      <main className="page">
-        <h1>Créneau retenu</h1>
-        <div className="card" role="status">
-          <p>
-            <strong>{service.name}</strong> chez {title}
-          </p>
-          <p>
-            {formatDay(date)} à {formatTime(booking.starts_at, tz)}
-          </p>
-          <p>
-            Acompte : <strong>{formatXof(booking.deposit_xof)}</strong>
-          </p>
-          <p className="muted">
-            Votre créneau est retenu jusqu&apos;à {formatTime(booking.hold_expires_at, tz)}. Le paiement de l&apos;acompte
-            par mobile money arrive bientôt : sans paiement, le créneau sera libéré à cette heure.
-          </p>
-        </div>
-      </main>
-    );
+    return <PaymentPanel created={booking} title={title} day={date} timeZone={tz} />;
   }
 
   return (
@@ -265,6 +252,25 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
             )}
           </label>
 
+          {service.deposit_xof > 0 && (
+            <fieldset className="field" style={{ border: 0, padding: 0 }} aria-describedby={fieldErrors.operator ? "err-operator" : undefined}>
+              <legend className="label">Payer l&apos;acompte avec</legend>
+              <div className={styles.operators}>
+                {OPERATORS.map((o) => (
+                  <label key={o.value} className={styles.operator}>
+                    <input type="radio" name="operator" checked={operator === o.value} onChange={() => setOperator(o.value)} />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              {fieldErrors.operator && (
+                <span id="err-operator" className="hint" role="alert">
+                  {fieldErrors.operator}
+                </span>
+              )}
+            </fieldset>
+          )}
+
           <label className={styles.consent}>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>J&apos;accepte de recevoir des messages WhatsApp ou SMS liés à mon rendez-vous.</span>
@@ -279,7 +285,7 @@ export default function BookingFlow({ profile }: { profile: PublicProfile }) {
             {formatDay(date)} à {formatTime(slot, tz)} · {service.name} · acompte {formatXof(service.deposit_xof)}
           </p>
           <button type="submit" className="button buttonBlock" disabled={submitting}>
-            {submitting ? "Réservation…" : "Réserver ce créneau"}
+            {submitting ? "Réservation…" : service.deposit_xof > 0 ? "Réserver et payer l'acompte" : "Réserver ce créneau"}
           </button>
         </form>
       )}

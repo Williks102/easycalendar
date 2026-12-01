@@ -34,6 +34,13 @@ class AdminTest extends TestCase
         $this->patchJson("/api/v1/admin/professionals/{$this->pro->id}", ['status' => 'suspended'])->assertForbidden();
     }
 
+    public function test_me_tells_the_frontend_whether_the_account_is_an_admin(): void
+    {
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/me')->assertOk()->assertJsonPath('is_admin', true);
+        $this->actingAs($this->pro, 'sanctum')->getJson('/api/v1/me')->assertOk()->assertJsonPath('is_admin', false);
+        $this->actingAs($this->pro, 'sanctum')->patchJson('/api/v1/me', ['address' => 'Plateau'])->assertJsonPath('is_admin', false);
+    }
+
     public function test_no_admin_is_configured_by_default(): void
     {
         config(['auth.admin_phones' => []]);

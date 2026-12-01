@@ -33,7 +33,7 @@ Quatre lots, dans cet ordre. Durées estimées pour une petite équipe, à recal
 - [x] Tâche d'expiration des créneaux (10 minutes)
 - [x] Tâche de réconciliation (toutes les 5 minutes)
 - [x] Gestion du paiement tardif et du marquage `refund_due`
-- [ ] Écran administrateur minimal : paiements, remboursements manuels (API faite, écran à faire)
+- [x] Écran administrateur minimal : paiements à rembourser, remboursement manuel, suspension de comptes
 - [x] Tests : doublon de webhook, webhook perdu, paiement tardif
 
 ## Lot 4 — Notifications (≈ 2 semaines)
